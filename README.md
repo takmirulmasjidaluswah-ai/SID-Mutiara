@@ -9,7 +9,7 @@ APK ini membungkus **Aplikasi Lengkap Desa (Google Apps Script)** menjadi aplika
    - Bila folder `.github` tidak ikut terunggah (folder tersembunyi): klik **Add file > Create new file**, ketik nama `.github/workflows/build-apk.yml`, lalu tempel isi file `build-apk.yml` yang ada di root folder ini, klik **Commit**.
 3. Buka tab **Actions**. Bila muncul tombol *"I understand my workflows, enable them"*, klik.
 4. Pilih **Build APK** (kiri) > **Run workflow**. Isi:
-   - **Link tampilan**: halaman yang dibuka di APK. Disarankan **link Google Sites** Anda (mis. `https://sites.google.com/view/data-mutiara/beranda`) agar tulisan "aplikasi ini dibuat menggunakan Google Apps Script" tidak muncul. Boleh juga link Web App `/exec`.
+   - **Link tampilan**: halaman yang dibuka di APK. **Disarankan isi dengan link Web App `/exec` langsung**: APK otomatis menutup spanduk Google "Aplikasi ini dibuat oleh pengguna Google Apps Script" sehingga Google Sites tidak diperlukan. Link Google Sites juga boleh dipakai.
    - **Link API**: link Web App berakhiran `/exec` (`https://script.google.com/macros/s/XXXX/exec`). Dipakai untuk **notifikasi melayang** dan **ikon otomatis dari logo aplikasi**. Kosongkan hanya bila Link tampilan sudah berupa `/exec`.
    - **Nama aplikasi**: kosongkan agar otomatis dari aplikasi desa.
    - Kedua link juga bisa diisi permanen di file `app-config.json` (`url`, `api`).

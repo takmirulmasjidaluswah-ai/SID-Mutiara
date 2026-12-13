@@ -53,6 +53,18 @@ public class MainActivity extends Activity {
     private static final int REQ_LOKASI = 13;
     private static final int REQ_NOTIF = 14;
 
+    /**
+     * Saat link /exec dibuka langsung, Google menaruh spanduk "Aplikasi ini dibuat oleh pengguna Google Apps Script"
+     * di atas. Skrip ini membuat bingkai aplikasi memenuhi seluruh layar sehingga spanduk tertutup.
+     */
+    private static final String JS_ISI_LAYAR =
+            "(function(){try{if(window.__isiLayar)return;window.__isiLayar=1;"
+            + "function p(){try{var f=document.getElementById('userHtmlFrame');"
+            + "if(!f){var a=document.getElementsByTagName('iframe'),m=0;for(var i=0;i<a.length;i++){var r=a[i].getBoundingClientRect();if(r.width*r.height>m){m=r.width*r.height;f=a[i];}}}"
+            + "if(!f)return;var s=f.style;s.position='fixed';s.top='0';s.left='0';s.width='100vw';s.height='100vh';s.border='0';s.zIndex='2147483647';s.background='#fff';"
+            + "document.documentElement.style.overflow='hidden';if(document.body)document.body.style.overflow='hidden';}catch(e){}}"
+            + "p();setInterval(p,700);}catch(e){}})();";
+
     private FrameLayout root;
     private WebView web;
     private final ArrayList<FrameLayout> popups = new ArrayList<FrameLayout>();
@@ -135,6 +147,15 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 if (popup) {
                     v.evaluateJavascript("try{window.print=function(){AndroidApp.cetak();};}catch(e){}", null);
+                } else if (url != null && url.contains("script.google.com")) {
+                    v.evaluateJavascript(JS_ISI_LAYAR, null);
+                }
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                if (!popup && url != null && url.contains("script.google.com")) {
+                    v.evaluateJavascript(JS_ISI_LAYAR, null);
                 }
             }
 
