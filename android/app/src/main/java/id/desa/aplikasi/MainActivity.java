@@ -481,6 +481,31 @@ public class MainActivity extends Activity {
             getSharedPreferences("notif", MODE_PRIVATE).edit().remove("dt").remove("kunci").remove("seenP").remove("seededP").apply();
         }
 
+        /** Nomor versi (versionCode) APK yang terpasang; dibandingkan dengan Release terakhir di GitHub. */
+        @JavascriptInterface
+        public int kodeVersi() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        /** Membuka tautan unduhan APK di browser (hanya GitHub). */
+        @JavascriptInterface
+        public void bukaUrl(final String url) {
+            try {
+                Uri u = Uri.parse(url);
+                String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+                if (!"https".equals(u.getScheme()) || !(host.equals("github.com") || host.endsWith(".github.com") || host.endsWith("githubusercontent.com"))) return;
+                Intent i = new Intent(Intent.ACTION_VIEW, u);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignore) {
+            }
+        }
+
         @JavascriptInterface
         public String versi() { return "android"; }
     }

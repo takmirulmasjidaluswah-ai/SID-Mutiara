@@ -34,6 +34,10 @@ APK ini membungkus **Aplikasi Lengkap Desa (Google Apps Script)** menjadi aplika
   - Syarat: HP harus login sekali di APK; sesi login boleh habis, notifikasi tetap jalan sampai menekan **Keluar**.
 - Mengubah pilihan di pengaturan langsung berlaku tanpa memasang ulang APK (build APK ulang hanya perlu karena ada kode Android baru, mis. update ini).
 
+## Info pembaruan di aplikasi
+- Di bagian bawah aplikasi, bila APK di HP lebih lama dari Release terakhir, muncul **"Update APK tersedia"**; mengetuk tulisan *Versi aplikasi* langsung mengunduh APK terbaru dari GitHub. Repository GitHub harus **Public** agar bisa diunduh warga (atur nama repo di Pengaturan > Notifikasi aplikasi).
+- Setiap Run workflow membuat Release baru (nomor naik otomatis); HP yang masih memakai nomor lebih kecil akan diberi tahu.
+
 ## Catatan
 - Semua tautan `/exec` yang dibuka dari dalam APK (mis. halaman verifikasi surat, tautan di tombol) juga tampil tanpa spanduk Google. Tautan `/exec` yang dibuka di browser HP biasa (di luar APK) tetap memunculkan spanduk; itu aturan Google dan tidak bisa dihilangkan dari aplikasi.
 - Aplikasi harus di-deploy sebagai Web App dengan akses **Siapa saja** (sama seperti untuk membuka beranda publik).
