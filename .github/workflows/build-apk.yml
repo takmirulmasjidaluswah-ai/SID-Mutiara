@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'Link aplikasi (https://script.google.com/macros/s/.../exec). Kosongkan jika sudah diisi di app-config.json'
+        description: 'Link aplikasi (https://script.google.com/macros/s/AKfycbzqaObBaCLRTkah0SodZg_ENoHIpFBMwXgCIS5W6xuOlxz2KufwCJO-P6c7SK8HIcev/exec). Kosongkan jika sudah diisi di app-config.json'
         required: false
         default: ''
       nama:
-        description: 'Nama aplikasi di HP (kosongkan = otomatis dari aplikasi)'
+        description: 'Nama aplikasi di HP (SID Mutiara)'
         required: false
         default: ''
 
