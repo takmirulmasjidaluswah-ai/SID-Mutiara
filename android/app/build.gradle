@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'id.desa.aplikasi'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'id.desa.aplikasi'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt((project.findProperty('verCode') ?: '1').toString())
+        versionName (project.findProperty('verName') ?: '1.0').toString()
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('desa.keystore')
+            storePassword 'desa12345'
+            keyAlias 'desa'
+            keyPassword 'desa12345'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

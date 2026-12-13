@@ -1,0 +1,465 @@
+package id.desa.aplikasi;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.ContentValues;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Message;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+
+/** Cangkang aplikasi: menampilkan aplikasi desa (Google Apps Script) layar penuh. */
+public class MainActivity extends Activity {
+    private static final int REQ_FILE = 11;
+    private static final int REQ_KAMERA = 12;
+    private static final int REQ_LOKASI = 13;
+    private static final int REQ_NOTIF = 14;
+
+    private FrameLayout root;
+    private WebView web;
+    private final ArrayList<FrameLayout> popups = new ArrayList<FrameLayout>();
+    private ValueCallback<Uri[]> fileCb;
+    private PermissionRequest izinMenunggu;
+    private String lokasiOrigin;
+    private GeolocationPermissions.Callback lokasiCb;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        root = new FrameLayout(this);
+        setContentView(root);
+        web = buatWebView(false);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.loadUrl(getString(R.string.app_url));
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
+        NotifJob.jadwalkan(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NotifJob.jadwalkan(this);
+    }
+
+    /* ------------------------------ WebView ------------------------------ */
+
+    private WebView buatWebView(final boolean popup) {
+        final WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setSupportMultipleWindows(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setGeolocationEnabled(true);
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(w, true);
+        w.addJavascriptInterface(new Jembatan(), "AndroidApp");
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (!r.isForMainFrame()) return false;
+                Uri u = r.getUrl();
+                String sk = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+                String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+                if (sk.equals("about") || sk.equals("blob") || sk.equals("data") || sk.equals("javascript")) return false;
+                if ((sk.equals("http") || sk.equals("https"))
+                        && (host.endsWith("google.com") || host.endsWith("googleusercontent.com") || host.endsWith("gstatic.com"))) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Tidak ada aplikasi untuk membuka tautan ini.", Toast.LENGTH_SHORT).show();
+                }
+                if (popup) tutupPopupDari(v);
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (popup) {
+                    v.evaluateJavascript("try{window.print=function(){AndroidApp.cetak();};}catch(e){}", null);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (!popup && r.isForMainFrame()) {
+                    String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                            + "<body style='font-family:sans-serif;text-align:center;padding:48px 20px;color:#334'>"
+                            + "<h2>Tidak ada koneksi</h2><p>Periksa internet Anda, lalu coba lagi.</p>"
+                            + "<button style='padding:12px 26px;font-size:16px;border:0;border-radius:10px;background:#14532d;color:#fff' "
+                            + "onclick='AndroidApp.muatUlang()'>Coba lagi</button></body></html>";
+                    v.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+                }
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, Message msg) {
+                WebView baru = buatWebView(true);
+                FrameLayout kotak = new FrameLayout(MainActivity.this);
+                kotak.setBackgroundColor(Color.WHITE);
+                kotak.addView(baru, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                TextView x = new TextView(MainActivity.this);
+                x.setText("✕ Tutup");
+                x.setTextColor(Color.WHITE);
+                x.setTextSize(14);
+                x.setPadding(34, 18, 34, 18);
+                x.setBackgroundColor(0xCC14532D);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+                lp.setMargins(0, 24, 24, 0);
+                final FrameLayout kt = kotak;
+                x.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        tutupPopup(kt);
+                    }
+                });
+                kotak.addView(x, lp);
+                popups.add(kotak);
+                root.addView(kotak, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                WebView.WebViewTransport t = (WebView.WebViewTransport) msg.obj;
+                t.setWebView(baru);
+                msg.sendToTarget();
+                return true;
+            }
+
+            @Override
+            public void onCloseWindow(WebView v) {
+                tutupPopupDari(v);
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        boolean mauKamera = false;
+                        for (String r : req.getResources()) {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) mauKamera = true;
+                        }
+                        if (!mauKamera) {
+                            req.deny();
+                            return;
+                        }
+                        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                        } else {
+                            izinMenunggu = req;
+                            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_KAMERA);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(origin, true, false);
+                } else {
+                    lokasiOrigin = origin;
+                    lokasiCb = cb;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOKASI);
+                }
+            }
+
+            @Override
+            public boolean onJsAlert(WebView v, String url, String message, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message).setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) { r.confirm(); }
+                        }).show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String message, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message).setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) { r.confirm(); }
+                        })
+                        .setNegativeButton("Batal", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) { r.cancel(); }
+                        }).show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView v, String url, String message, String def, final JsPromptResult r) {
+                final EditText et = new EditText(MainActivity.this);
+                et.setText(def);
+                new AlertDialog.Builder(MainActivity.this).setMessage(message).setView(et).setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) { r.confirm(et.getText().toString()); }
+                        })
+                        .setNegativeButton("Batal", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) { r.cancel(); }
+                        }).show();
+                return true;
+            }
+        });
+        w.setDownloadListener(new android.webkit.DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
+                try {
+                    if (url.startsWith("blob:") || url.startsWith("data:")) return;
+                    DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                    if (mime != null && mime.length() > 0) r.setMimeType(mime);
+                    String ck = CookieManager.getInstance().getCookie(url);
+                    if (ck != null) r.addRequestHeader("Cookie", ck);
+                    r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, cd, mime));
+                    ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                    Toast.makeText(MainActivity.this, "Mengunduh berkas…", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal mengunduh berkas.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        return w;
+    }
+
+    private void tutupPopup(FrameLayout kotak) {
+        if (!popups.remove(kotak)) return;
+        root.removeView(kotak);
+        if (kotak.getChildCount() > 0 && kotak.getChildAt(0) instanceof WebView) {
+            WebView v = (WebView) kotak.getChildAt(0);
+            v.stopLoading();
+            v.destroy();
+        }
+    }
+
+    private void tutupPopupDari(WebView v) {
+        for (FrameLayout k : new ArrayList<FrameLayout>(popups)) {
+            if (k.getChildCount() > 0 && k.getChildAt(0) == v) {
+                final FrameLayout kt = k;
+                v.post(new Runnable() {
+                    @Override
+                    public void run() { tutupPopup(kt); }
+                });
+                return;
+            }
+        }
+    }
+
+    private WebView paling() {
+        if (!popups.isEmpty()) {
+            View v = popups.get(popups.size() - 1).getChildAt(0);
+            if (v instanceof WebView) return (WebView) v;
+        }
+        return web;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!popups.isEmpty()) {
+            tutupPopup(popups.get(popups.size() - 1));
+        } else if (web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_FILE && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] hasil) {
+        boolean ok = hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_KAMERA && izinMenunggu != null) {
+            if (ok) izinMenunggu.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else izinMenunggu.deny();
+            izinMenunggu = null;
+        } else if (req == REQ_LOKASI && lokasiCb != null) {
+            lokasiCb.invoke(lokasiOrigin, ok, false);
+            lokasiCb = null;
+        }
+    }
+
+    /* ------------------------ Jembatan ke JavaScript ------------------------ */
+
+    private class Jembatan {
+        @JavascriptInterface
+        public void simpan(final String nama, final String mime, final String b64) {
+            try {
+                String aman = nama.replaceAll("[\\\\/:*?\"<>|]", "_");
+                byte[] isi = Base64.decode(b64, Base64.DEFAULT);
+                Uri hasil = null;
+                String lokasi;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, aman);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    hasil = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (hasil == null) throw new Exception("insert gagal");
+                    OutputStream os = getContentResolver().openOutputStream(hasil);
+                    os.write(isi);
+                    os.close();
+                    lokasi = "Unduhan";
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    File f = new File(dir, aman);
+                    FileOutputStream os = new FileOutputStream(f);
+                    os.write(isi);
+                    os.close();
+                    lokasi = f.getAbsolutePath();
+                }
+                final Uri buka = hasil;
+                final String info = "Tersimpan di " + lokasi + ": " + aman;
+                final String tipe = mime;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this, info, Toast.LENGTH_LONG).show();
+                        if (buka != null) {
+                            try {
+                                Intent i = new Intent(Intent.ACTION_VIEW);
+                                i.setDataAndType(buka, tipe);
+                                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(i);
+                            } catch (Exception ignore) {
+                            }
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this, "Gagal menyimpan berkas.", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }
+
+        @JavascriptInterface
+        public void cetak() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                        String nama = getString(R.string.app_name) + " - Dokumen";
+                        PrintDocumentAdapter ad = paling().createPrintDocumentAdapter(nama);
+                        pm.print(nama, ad, new PrintAttributes.Builder().build());
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Cetak tidak tersedia di perangkat ini.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void muatUlang() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { web.loadUrl(getString(R.string.app_url)); }
+            });
+        }
+
+        @JavascriptInterface
+        public String getPerangkat() {
+            return getSharedPreferences("notif", MODE_PRIVATE).getString("dt", "");
+        }
+
+        @JavascriptInterface
+        public String getKunci() {
+            return getSharedPreferences("notif", MODE_PRIVATE).getString("kunci", "");
+        }
+
+        /** Simpan token perangkat; bila akunnya berbeda dari sebelumnya, riwayat notifikasi pribadi direset (tanpa membanjiri). */
+        @JavascriptInterface
+        public void setPerangkat(String dt, String kunci) {
+            android.content.SharedPreferences sp = getSharedPreferences("notif", MODE_PRIVATE);
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            if (!kunci.equals(sp.getString("kunci", ""))) ed.remove("seenP").remove("seededP");
+            ed.putString("dt", dt).putString("kunci", kunci).apply();
+            NotifJob.jadwalkan(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void hapusPerangkat() {
+            getSharedPreferences("notif", MODE_PRIVATE).edit().remove("dt").remove("kunci").remove("seenP").remove("seededP").apply();
+        }
+
+        @JavascriptInterface
+        public String versi() { return "android"; }
+    }
+}
