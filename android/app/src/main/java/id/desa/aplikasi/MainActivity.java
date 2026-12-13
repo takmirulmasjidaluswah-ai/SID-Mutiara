@@ -147,14 +147,15 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 if (popup) {
                     v.evaluateJavascript("try{window.print=function(){AndroidApp.cetak();};}catch(e){}", null);
-                } else if (url != null && url.contains("script.google.com")) {
+                }
+                if (url != null && url.contains("script.google.com")) {
                     v.evaluateJavascript(JS_ISI_LAYAR, null);
                 }
             }
 
             @Override
             public void onPageCommitVisible(WebView v, String url) {
-                if (!popup && url != null && url.contains("script.google.com")) {
+                if (url != null && url.contains("script.google.com")) {
                     v.evaluateJavascript(JS_ISI_LAYAR, null);
                 }
             }

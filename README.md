@@ -35,6 +35,7 @@ APK ini membungkus **Aplikasi Lengkap Desa (Google Apps Script)** menjadi aplika
 - Mengubah pilihan di pengaturan langsung berlaku tanpa memasang ulang APK (build APK ulang hanya perlu karena ada kode Android baru, mis. update ini).
 
 ## Catatan
+- Semua tautan `/exec` yang dibuka dari dalam APK (mis. halaman verifikasi surat, tautan di tombol) juga tampil tanpa spanduk Google. Tautan `/exec` yang dibuka di browser HP biasa (di luar APK) tetap memunculkan spanduk; itu aturan Google dan tidak bisa dihilangkan dari aplikasi.
 - Aplikasi harus di-deploy sebagai Web App dengan akses **Siapa saja** (sama seperti untuk membuka beranda publik).
 - Update tampilan/fitur aplikasi desa (Apps Script) **tidak perlu** build ulang APK, cukup deploy versi baru dengan link `/exec` yang sama. Build ulang APK hanya bila link, nama, atau logo berubah.
 - APK ditandatangani dengan kunci `android/app/desa.keystore` (sandi `desa12345`) agar APK baru bisa menimpa APK lama. Untuk dibagikan di luar Play Store ini cukup; jangan pakai untuk Play Store.
