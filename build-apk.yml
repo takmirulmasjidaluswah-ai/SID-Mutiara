@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'Link aplikasi (https://script.google.com/macros/s/.../exec). Kosongkan jika sudah diisi di app-config.json'
+        description: 'Link tampilan: link Google Sites (https://sites.google.com/view/...) ATAU link Web App /exec. Kosongkan jika sudah diisi di app-config.json'
+        required: false
+        default: ''
+      api:
+        description: 'Link API = link Web App berakhiran /exec (untuk notifikasi & logo). Boleh kosong bila Link tampilan sudah /exec'
         required: false
         default: ''
       nama:
@@ -37,6 +41,7 @@ jobs:
       - name: Siapkan nama, link, dan ikon aplikasi
         env:
           APP_URL: ${{ github.event.inputs.url }}
+          APP_API: ${{ github.event.inputs.api }}
           APP_NAMA: ${{ github.event.inputs.nama }}
         run: |
           pip install pillow

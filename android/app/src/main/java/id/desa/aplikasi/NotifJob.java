@@ -92,7 +92,8 @@ public class NotifJob extends JobService {
     }
 
     static void periksa(Context c) throws Exception {
-        String base = c.getString(R.string.app_url);
+        String base = c.getString(R.string.app_api);
+        if (base == null || base.trim().length() == 0) return;
         String sep = base.contains("?") ? "&" : "?";
         SharedPreferences sp = c.getSharedPreferences("notif", Context.MODE_PRIVATE);
 

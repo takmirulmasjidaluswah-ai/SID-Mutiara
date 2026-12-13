@@ -93,29 +93,40 @@ def xml_teks(s):
     return '\\@' + s[1:] if s.startswith('@') else s
 
 
-def tulis_config(nama, url):
+def tulis_config(nama, url, api):
     os.makedirs(os.path.join(RES, 'values'), exist_ok=True)
     with open(os.path.join(RES, 'values', 'config.xml'), 'w', encoding='utf-8') as f:
         f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
                 '    <string name="app_name">%s</string>\n'
                 '    <string name="app_url" translatable="false">%s</string>\n'
-                '</resources>\n' % (xml_teks(nama), escape(url)))
+                '    <string name="app_api" translatable="false">%s</string>\n'
+                '</resources>\n' % (xml_teks(nama), escape(url), escape(api)))
 
 
 def main():
     cfg = baca_config()
     url = (os.environ.get('APP_URL') or cfg.get('url') or '').strip()
+    api = (os.environ.get('APP_API') or cfg.get('api') or '').strip()
     nama = (os.environ.get('APP_NAMA') or cfg.get('nama') or '').strip()
+    exec_re = r'^https://script\.google\.com/.+/exec/?$'
 
     if os.environ.get('APP_URL_BEBAS') != '1':
         if not url:
-            gagal('Link aplikasi belum diisi.\n   Isi di file app-config.json (bagian "url"), atau isi kolom "Link aplikasi" saat menekan Run workflow.\n'
-                  '   Contoh: https://script.google.com/macros/s/XXXXXXXX/exec')
-        if not re.match(r'^https://script\.google\.com/.+/exec/?$', url):
-            gagal('Link aplikasi tidak valid: ' + url + '\n   Harus berupa link Web App berakhiran /exec, mis. https://script.google.com/macros/s/XXXXXXXX/exec')
+            gagal('Link aplikasi belum diisi.\n   Isi di file app-config.json (bagian "url"), atau isi kolom "Link tampilan" saat menekan Run workflow.\n'
+                  '   Boleh link Google Sites (https://sites.google.com/view/...) atau link Web App (https://script.google.com/macros/s/XXXX/exec).')
+        if not url.startswith('https://'):
+            gagal('Link tampilan tidak valid: ' + url + '\n   Harus diawali https://')
+        if not api and re.match(exec_re, url):
+            api = url
+        if api and not re.match(exec_re, api):
+            gagal('Link API tidak valid: ' + api + '\n   Harus link Web App berakhiran /exec, mis. https://script.google.com/macros/s/XXXXXXXX/exec')
+        if not api:
+            print('⚠️  Link API (/exec) belum diisi: NOTIFIKASI melayang dan ikon otomatis dari logo aplikasi tidak aktif.\n'
+                  '   Isi kolom "Link API" (link Web App berakhiran /exec) lalu build ulang untuk mengaktifkannya.')
     url = url.rstrip('/')
+    api = api.rstrip('/')
 
-    info = ambil_info(url)
+    info = ambil_info(api) if api else {}
     if not nama:
         nama = (info.get('nama') or info.get('desa') or 'Aplikasi Desa').strip()[:30] or 'Aplikasi Desa'
 
@@ -135,9 +146,10 @@ def main():
         logo, sumber = buka_gambar(os.path.join(ROOT, 'assets', 'ikon-default.png')), 'ikon bawaan (logo belum diatur di aplikasi)'
 
     tulis_ikon(logo)
-    tulis_config(nama, url)
+    tulis_config(nama, url, api)
     print('✅ Nama aplikasi : ' + nama)
-    print('✅ Link aplikasi : ' + url)
+    print('✅ Link tampilan : ' + url)
+    print('✅ Link API      : ' + (api or '(kosong - notifikasi nonaktif)'))
     print('✅ Ikon          : ' + sumber)
 
 

@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
                 String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
                 if (sk.equals("about") || sk.equals("blob") || sk.equals("data") || sk.equals("javascript")) return false;
                 if ((sk.equals("http") || sk.equals("https"))
-                        && (host.endsWith("google.com") || host.endsWith("googleusercontent.com") || host.endsWith("gstatic.com"))) {
+                        && (host.endsWith("google.com") || host.endsWith("googleusercontent.com") || host.endsWith("gstatic.com") || host.equals(Uri.parse(getString(R.string.app_url)).getHost()))) {
                     return false;
                 }
                 try {
