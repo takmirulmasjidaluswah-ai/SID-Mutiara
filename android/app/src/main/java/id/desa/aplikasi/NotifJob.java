@@ -100,7 +100,7 @@ public class NotifJob extends JobService {
         // 1) Kabar umum (publik)
         try {
             JSONObject j = ambil(base + sep + "aksi=notif");
-            if (j.optBoolean("success") && j.optBoolean("aktif")) {
+            if (j.optBoolean("success") && j.optBoolean("aktif") && !j.optBoolean("tunda")) {
                 proses(c, sp, "seen", "seeded", j.optJSONArray("items"));
             }
         } catch (Exception ignore) {
