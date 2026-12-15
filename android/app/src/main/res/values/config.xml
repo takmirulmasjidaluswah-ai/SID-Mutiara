@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aplikasi Desa</string>
-    <string name="app_url" translatable="false">https://script.google.com/macros/s/CONTOH/exec</string>
-    <string name="app_api" translatable="false">https://script.google.com/macros/s/CONTOH/exec</string>
+    <string name="app_name">SID Mutiara</string>
+    <string name="app_url" translatable="false">https://script.google.com/macros/s/AKfycbzqaObBaCLRTkah0SodZg_ENoHIpFBMwXgCIS5W6xuOlxz2KufwCJO-P6c7SK8HIcev/exec</string>
+    <string name="app_api" translatable="false">https://script.google.com/macros/s/AKfycbzqaObBaCLRTkah0SodZg_ENoHIpFBMwXgCIS5W6xuOlxz2KufwCJO-P6c7SK8HIcev/exec</string>
 </resources>

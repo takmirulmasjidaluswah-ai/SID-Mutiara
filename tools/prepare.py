@@ -112,7 +112,7 @@ def main():
 
     if os.environ.get('APP_URL_BEBAS') != '1':
         if not url:
-            gagal('Link aplikasi belum diisi.\n   Isi di file app-config.json (bagian "url"), atau isi kolom "Link tampilan" saat menekan Run workflow.\n'
+            gagal('Link aplikasi belum diisi.\n   Bawaan sudah diisi di app-config.json; ubah di sana (bagian "url"), atau isi kolom "Link tampilan" saat menekan Run workflow.\n'
                   '   Boleh link Google Sites (https://sites.google.com/view/...) atau link Web App (https://script.google.com/macros/s/XXXX/exec).')
         if not url.startswith('https://'):
             gagal('Link tampilan tidak valid: ' + url + '\n   Harus diawali https://')
