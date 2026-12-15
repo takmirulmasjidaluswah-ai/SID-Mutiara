@@ -1,6 +1,16 @@
 name: Build APK
 
 on:
+  # 1) Otomatis bila ada file yang berubah (kecuali catatan .md)
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  # 2) Otomatis memeriksa pengaturan aplikasi (nama & logo) tiap 6 jam; build hanya bila berubah
+  schedule:
+    - cron: '17 */6 * * *'
+  # 3) Manual (Run workflow)
   workflow_dispatch:
     inputs:
       url:
@@ -19,6 +29,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -27,18 +41,43 @@ jobs:
       - name: Ambil file
         uses: actions/checkout@v4
 
-      - name: Pasang Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Pasang Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
+      - name: Cek apakah perlu build
+        id: cek
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_URL: ${{ github.event.inputs.url }}
+          APP_API: ${{ github.event.inputs.api }}
+          APP_NAMA: ${{ github.event.inputs.nama }}
+        run: |
+          pip install pillow
+          SIDIK=$(python tools/sidik.py | grep '^sidik=' | cut -d= -f2)
+          echo "sidik=$SIDIK" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            LAMA=$(gh release view --repo "${{ github.repository }}" --json body -q .body 2>/dev/null | grep -o 'Sidik: [0-9a-f]*' | head -1 | cut -d' ' -f2 || true)
+            echo "sidik server=$SIDIK, sidik rilis terakhir=$LAMA"
+            if [ "$SIDIK" = "GAGAL" ]; then echo "lanjut=false" >> "$GITHUB_OUTPUT"; echo "Info aplikasi tidak terbaca, lewati."
+            elif [ "$SIDIK" = "$LAMA" ]; then echo "lanjut=false" >> "$GITHUB_OUTPUT"; echo "Pengaturan tidak berubah, tidak perlu build."
+            else echo "lanjut=true" >> "$GITHUB_OUTPUT"; echo "alasan=Pengaturan aplikasi (nama/logo) berubah" >> "$GITHUB_OUTPUT"; fi
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "lanjut=true" >> "$GITHUB_OUTPUT"; echo "alasan=File di repository berubah" >> "$GITHUB_OUTPUT"
+          else
+            echo "lanjut=true" >> "$GITHUB_OUTPUT"; echo "alasan=Build manual" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pasang Java 17
+        if: steps.cek.outputs.lanjut == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Siapkan nama, link, dan ikon aplikasi
+        if: steps.cek.outputs.lanjut == 'true'
         env:
           APP_URL: ${{ github.event.inputs.url }}
           APP_API: ${{ github.event.inputs.api }}
@@ -48,30 +87,41 @@ jobs:
           python tools/prepare.py
 
       - name: Pasang Gradle
+        if: steps.cek.outputs.lanjut == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
       - name: Build APK
+        if: steps.cek.outputs.lanjut == 'true'
         run: gradle -p android assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PverName=1.0.${{ github.run_number }}
 
       - name: Beri nama file APK
+        if: steps.cek.outputs.lanjut == 'true'
         run: |
           mkdir -p hasil
           cp android/app/build/outputs/apk/release/app-release.apk hasil/Aplikasi-Desa.apk
           ls -la hasil
 
       - name: Simpan APK (Artifacts)
+        if: steps.cek.outputs.lanjut == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Aplikasi-Desa-APK
           path: hasil/Aplikasi-Desa.apk
 
       - name: Buat Release (tautan unduh langsung)
+        if: steps.cek.outputs.lanjut == 'true'
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: Aplikasi Desa v1.0.${{ github.run_number }}
-          body: 'APK Android. Unduh file Aplikasi-Desa.apk lalu pasang di HP.'
+          body: |
+            APK Android. Unduh file **Aplikasi-Desa.apk** lalu pasang di HP.
+
+            Pemicu build: ${{ steps.cek.outputs.alasan }}
+            Perubahan terakhir: ${{ github.event.head_commit.message }}
+
+            Sidik: ${{ steps.cek.outputs.sidik }}
           files: hasil/Aplikasi-Desa.apk

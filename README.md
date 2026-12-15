@@ -44,3 +44,11 @@ APK ini membungkus **Aplikasi Lengkap Desa (Google Apps Script)** menjadi aplika
 - Update tampilan/fitur aplikasi desa (Apps Script) **tidak perlu** build ulang APK, cukup deploy versi baru dengan link `/exec` yang sama. Build ulang APK hanya bila link, nama, atau logo berubah.
 - APK ditandatangani dengan kunci `android/app/desa.keystore` (sandi `desa12345`) agar APK baru bisa menimpa APK lama. Untuk dibagikan di luar Play Store ini cukup; jangan pakai untuk Play Store.
 - Pembatasan: cetak memakai fitur cetak Android (pilih "Simpan sebagai PDF"); berkas unduhan tersimpan di folder **Unduhan**.
+
+## Build otomatis
+APK dibuild otomatis dan dipublikasikan di **Releases** (tanda pemicu tertulis di deskripsi rilis) bila:
+1. **Ada file yang berubah** di repository (push ke `main`/`master`, selain file `.md`), termasuk `app-config.json`.
+2. **Pengaturan aplikasi berubah** (nama atau logo di Pengaturan aplikasi desa). Diperiksa otomatis tiap 6 jam; bila tidak berubah, tidak ada build.
+3. Manual: tab Actions > Build APK > Run workflow.
+
+Catatan: GitHub menonaktifkan jadwal otomatis bila repository tidak ada aktivitas 60 hari; aktifkan kembali di tab Actions bila itu terjadi. Repository harus **Public** agar warga bisa mengunduh dari Releases.
