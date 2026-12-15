@@ -134,7 +134,8 @@ public class NotifJob extends JobService {
             sekarang.add(id);
             if (seen.contains(id)) continue;
             seen.add(id);
-            if (seeded && tampil < 6) {
+            boolean ultah = id.startsWith("su") || id.startsWith("wu");
+            if ((seeded || ultah) && tampil < 6) {
                 tampilkan(c, id, o.optString("kat"), o.optString("judul"), o.optString("isi"));
                 tampil++;
             }

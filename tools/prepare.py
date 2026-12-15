@@ -70,10 +70,10 @@ def tulis_ikon(logo):
     for nama, (lama, adaptif) in kepadatan.items():
         d = os.path.join(RES, 'mipmap-' + nama)
         os.makedirs(d, exist_ok=True)
-        dasar = kuadrat(logo, lama, 0.82, putih)
-        topeng(dasar, False).save(os.path.join(d, 'ic_launcher.png'))
-        topeng(dasar, True).save(os.path.join(d, 'ic_launcher_round.png'))
-        kuadrat(logo, adaptif, 0.56).save(os.path.join(d, 'ic_launcher_foreground.png'))
+        # logo dikecilkan agar seluruhnya terlihat walau ikon dipotong bulat / kotak membulat oleh peluncur HP
+        topeng(kuadrat(logo, lama, 0.66, putih), False).save(os.path.join(d, 'ic_launcher.png'))
+        topeng(kuadrat(logo, lama, 0.56, putih), True).save(os.path.join(d, 'ic_launcher_round.png'))
+        kuadrat(logo, adaptif, 0.44).save(os.path.join(d, 'ic_launcher_foreground.png'))
     d = os.path.join(RES, 'mipmap-anydpi-v26')
     os.makedirs(d, exist_ok=True)
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
