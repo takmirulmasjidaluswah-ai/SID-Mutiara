@@ -192,22 +192,7 @@ public class MainActivity extends Activity {
                 FrameLayout kotak = new FrameLayout(MainActivity.this);
                 kotak.setBackgroundColor(Color.WHITE);
                 kotak.addView(baru, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                TextView x = new TextView(MainActivity.this);
-                x.setText("✕ Tutup");
-                x.setTextColor(Color.WHITE);
-                x.setTextSize(14);
-                x.setPadding(34, 18, 34, 18);
-                x.setBackgroundColor(0xCC14532D);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-                lp.setMargins(0, 24, 24, 0);
-                final FrameLayout kt = kotak;
-                x.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        tutupPopup(kt);
-                    }
-                });
-                kotak.addView(x, lp);
+                final FrameLayout kt = kotak; // popup ditutup dengan tombol Kembali / window.close()
                 popups.add(kotak);
                 root.addView(kotak, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 WebView.WebViewTransport t = (WebView.WebViewTransport) msg.obj;
