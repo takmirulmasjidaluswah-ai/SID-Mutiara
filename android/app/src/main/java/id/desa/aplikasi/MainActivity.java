@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -52,6 +53,10 @@ public class MainActivity extends Activity {
     private static final int REQ_KAMERA = 12;
     private static final int REQ_LOKASI = 13;
     private static final int REQ_NOTIF = 14;
+    private static final int REQ_FOTO = 15;
+    private static final int REQ_IZIN_FOTO = 16;
+    private File fotoFile;
+    private boolean fotoDepanTunda;
 
     /**
      * Saat link /exec dibuka langsung, Google menaruh spanduk "Aplikasi ini dibuat oleh pengguna Google Apps Script"
@@ -174,15 +179,26 @@ public class MainActivity extends Activity {
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override
-            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, final FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                try {
-                    startActivityForResult(p.createIntent(), REQ_FILE);
-                } catch (Exception e) {
-                    fileCb = null;
-                    return false;
+                boolean gambar = p.isCaptureEnabled() || p.getAcceptTypes() == null || p.getAcceptTypes().length == 0;
+                if (!gambar) {
+                    for (String t : p.getAcceptTypes()) {
+                        if (t == null || t.trim().length() == 0 || t.contains("image") || t.contains("*/*")) gambar = true;
+                    }
                 }
+                if (!gambar) { bukaGaleri(p); return true; }
+                final String[] pilihan = {"\uD83D\uDCF7  Kamera depan (selfie)", "\uD83D\uDCF7  Kamera belakang", "\uD83D\uDDBC  Galeri / berkas"};
+                new AlertDialog.Builder(MainActivity.this).setTitle("Ambil foto")
+                        .setItems(pilihan, new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int i) {
+                                if (i == 2) bukaGaleri(p); else bukaKamera(i == 0);
+                            }
+                        })
+                        .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                            public void onCancel(DialogInterface d) { if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; } }
+                        }).show();
                 return true;
             }
 
@@ -327,6 +343,38 @@ public class MainActivity extends Activity {
         return web;
     }
 
+    private void bukaGaleri(WebChromeClient.FileChooserParams p) {
+        try {
+            startActivityForResult(p.createIntent(), REQ_FILE);
+        } catch (Exception e) {
+            if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; }
+        }
+    }
+
+    private void bukaKamera(boolean depan) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            fotoDepanTunda = depan;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_IZIN_FOTO);
+            return;
+        }
+        try {
+            fotoFile = new File(FotoProvider.folder(this), "foto_" + System.currentTimeMillis() + ".jpg");
+            Uri uri = Uri.parse("content://" + FotoProvider.AUTH + "/" + fotoFile.getName());
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            i.setClipData(ClipData.newRawUri("foto", uri));
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.putExtra("android.intent.extras.CAMERA_FACING", depan ? 1 : 0);
+            i.putExtra("android.intent.extras.LENS_FACING_FRONT", depan ? 1 : 0);
+            i.putExtra("android.intent.extras.LENS_FACING_BACK", depan ? 0 : 1);
+            i.putExtra("android.intent.extra.USE_FRONT_CAMERA", depan);
+            startActivityForResult(i, REQ_FOTO);
+        } catch (Exception e) {
+            Toast.makeText(this, "Kamera tidak bisa dibuka: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; }
+        }
+    }
+
     @Override
     public void onBackPressed() {
         if (!popups.isEmpty()) {
@@ -344,12 +392,27 @@ public class MainActivity extends Activity {
         if (req == REQ_FILE && fileCb != null) {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCb = null;
+        } else if (req == REQ_FOTO && fileCb != null) {
+            Uri[] hasil = null;
+            if (res == Activity.RESULT_OK && fotoFile != null && fotoFile.length() > 0) {
+                hasil = new Uri[]{Uri.parse("content://" + FotoProvider.AUTH + "/" + fotoFile.getName())};
+            }
+            fileCb.onReceiveValue(hasil);
+            fileCb = null;
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] hasil) {
         boolean ok = hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_IZIN_FOTO) {
+            if (ok) bukaKamera(fotoDepanTunda);
+            else {
+                Toast.makeText(this, "Izin kamera ditolak. Aktifkan di Pengaturan HP > Aplikasi > Izin.", Toast.LENGTH_LONG).show();
+                if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; }
+            }
+            return;
+        }
         if (req == REQ_KAMERA && izinMenunggu != null) {
             if (ok) izinMenunggu.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else izinMenunggu.deny();
             izinMenunggu = null;
