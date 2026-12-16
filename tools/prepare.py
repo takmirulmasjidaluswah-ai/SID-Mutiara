@@ -74,6 +74,10 @@ def tulis_ikon(logo):
         topeng(kuadrat(logo, lama, 0.66, putih), False).save(os.path.join(d, 'ic_launcher.png'))
         topeng(kuadrat(logo, lama, 0.56, putih), True).save(os.path.join(d, 'ic_launcher_round.png'))
         kuadrat(logo, adaptif, 0.44).save(os.path.join(d, 'ic_launcher_foreground.png'))
+    # logo untuk launcher awal (splash), PNG persegi transparan 512 px
+    ds = os.path.join(RES, 'drawable-nodpi')
+    os.makedirs(ds, exist_ok=True)
+    kuadrat(logo, 512, 1.0).save(os.path.join(ds, 'splash_logo.png'))
     d = os.path.join(RES, 'mipmap-anydpi-v26')
     os.makedirs(d, exist_ok=True)
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
@@ -85,7 +89,7 @@ def tulis_ikon(logo):
         with open(os.path.join(d, n), 'w', encoding='utf-8') as f:
             f.write(xml)
     with open(os.path.join(RES, 'values', 'colors.xml'), 'w', encoding='utf-8') as f:
-        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n    <color name="splash_bg">#14532D</color>\n</resources>\n')
 
 
 def xml_teks(s):

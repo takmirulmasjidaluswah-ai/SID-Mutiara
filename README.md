@@ -55,3 +55,6 @@ Catatan: GitHub menonaktifkan jadwal otomatis bila repository tidak ada aktivita
 
 ## Kamera (selfie absensi, Kinerja, unggah foto)
 Setiap kolom unggah foto (`<input type="file">`) di aplikasi/halaman mana pun (termasuk aplikasi Absensi dan Kinerja) kini menampilkan pilihan: **Kamera depan (selfie)**, **Kamera belakang**, atau **Galeri/berkas**. Halaman yang memakai kamera langsung di browser (getUserMedia) juga didukung dan meminta izin kamera sekali. Izin Kamera & Lokasi harus diizinkan di HP (Pengaturan > Aplikasi > SID Mutiara > Izin).
+
+## Launcher awal
+Saat aplikasi dibuka tampil launcher logo beranimasi (`SplashView.java`) sampai halaman siap. Logo & nama otomatis mengikuti pengaturan aplikasi (`splash_logo.png` dibuat oleh `tools/prepare.py`).

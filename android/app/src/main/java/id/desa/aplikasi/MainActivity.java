@@ -9,7 +9,10 @@ import android.content.ContentValues;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.os.Handler;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -71,6 +74,9 @@ public class MainActivity extends Activity {
             + "p();setInterval(p,700);}catch(e){}})();";
 
     private FrameLayout root;
+    private SplashView splash;
+    private boolean webSiap;
+    private final Handler ui = new Handler();
     private WebView web;
     private final ArrayList<FrameLayout> popups = new ArrayList<FrameLayout>();
     private ValueCallback<Uri[]> fileCb;
@@ -85,12 +91,26 @@ public class MainActivity extends Activity {
         setContentView(root);
         web = buatWebView(false);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Bitmap logo = null;
+        try { logo = BitmapFactory.decodeResource(getResources(), R.drawable.splash_logo); } catch (Throwable e) { }
+        splash = new SplashView(this, logo, getString(R.string.app_name));
+        root.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ui.postDelayed(new Runnable() { public void run() { tutupSplash(); } }, 15000); // pengaman bila halaman tidak memberi tanda siap
         web.loadUrl(getString(R.string.app_url));
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
         }
         NotifJob.jadwalkan(this);
+    }
+
+    /** Menutup launcher; minimal tampil 1,6 dtk agar efek logo sempat terlihat. */
+    private void tutupSplash() {
+        if (splash == null || splash.sedangTutup()) return;
+        long sisa = 1600 - splash.umurMs();
+        if (sisa > 0) { ui.postDelayed(new Runnable() { public void run() { tutupSplash(); } }, sisa); return; }
+        final SplashView s = splash;
+        s.tutup(new Runnable() { public void run() { root.removeView(s); } });
     }
 
     @Override
@@ -174,6 +194,7 @@ public class MainActivity extends Activity {
                             + "<button style='padding:12px 26px;font-size:16px;border:0;border-radius:10px;background:#14532d;color:#fff' "
                             + "onclick='AndroidApp.muatUlang()'>Coba lagi</button></body></html>";
                     v.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+                    tutupSplash();
                 }
             }
         });
@@ -425,6 +446,11 @@ public class MainActivity extends Activity {
     /* ------------------------ Jembatan ke JavaScript ------------------------ */
 
     private class Jembatan {
+        @JavascriptInterface
+        public void siap() {
+            runOnUiThread(new Runnable() { public void run() { webSiap = true; tutupSplash(); } });
+        }
+
         @JavascriptInterface
         public void simpan(final String nama, final String mime, final String b64) {
             try {
