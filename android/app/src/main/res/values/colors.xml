@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
-    <color name="splash_bg">#14532D</color>
+    <color name="splash_bg">#2F6B0C</color>
+    <color name="tema_utama">#438E12</color>
+    <color name="tema_gelap">#2F6B0C</color>
+    <color name="tema_terang">#62B52B</color>
 </resources>

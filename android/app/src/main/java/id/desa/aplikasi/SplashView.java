@@ -28,6 +28,7 @@ public class SplashView extends View {
     private long tutupMulai = -1;
     private Runnable selesai;
     private final float d;
+    private final int cUtama, cGelap, cTerang, cGelap2;
     private final float[][] bintik = {
             {.12f, .22f, 0f, 5.5f}, {.86f, .18f, 1.2f, 6.5f}, {.22f, .74f, 2.1f, 6f}, {.78f, .68f, .6f, 7f},
             {.50f, .10f, 3f, 5.8f}, {.08f, .50f, 1.7f, 6.8f}, {.92f, .44f, 2.6f, 5.2f}, {.60f, .86f, .9f, 6.2f},
@@ -38,6 +39,12 @@ public class SplashView extends View {
         this.logo = logo;
         this.nama = nama == null ? "" : nama;
         this.d = c.getResources().getDisplayMetrics().density;
+        // warna tema: yang terakhir disimpan dari aplikasi web, bila belum ada pakai warna saat build
+        android.content.SharedPreferences sp = c.getSharedPreferences("tema", Context.MODE_PRIVATE);
+        cUtama = sp.getInt("utama", c.getResources().getColor(R.color.tema_utama));
+        cGelap = sp.getInt("gelap", c.getResources().getColor(R.color.tema_gelap));
+        cTerang = sp.getInt("terang", c.getResources().getColor(R.color.tema_terang));
+        cGelap2 = Color.rgb((int) (Color.red(cGelap) * 0.45f), (int) (Color.green(cGelap) * 0.45f), (int) (Color.blue(cGelap) * 0.45f));
         setLayerType(LAYER_TYPE_HARDWARE, null);
         setClickable(true); // menahan sentuhan agar tidak tembus ke halaman di bawahnya
     }
@@ -73,14 +80,14 @@ public class SplashView extends View {
         p.setAlpha(255);
 
         // latar
-        p.setShader(new RadialGradient(cx, cy, Math.max(w, h) * 0.75f, new int[]{0xFF1F7A45, 0xFF14532D, 0xFF07301A}, new float[]{0f, .45f, 1f}, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(cx, cy, Math.max(w, h) * 0.75f, new int[]{cUtama, cGelap, cGelap2}, new float[]{0f, .45f, 1f}, Shader.TileMode.CLAMP));
         cv.drawRect(-w, -h, w * 2, h * 2, p);
         p.setShader(null);
 
         // aurora berputar
         cv.save();
         cv.rotate(t * 20f, cx, cy);
-        p.setShader(new SweepGradient(cx, cy, new int[]{0x00FFD666, 0x2AFFD666, 0x0033DC84, 0x3333DC84, 0x00FFD666}, new float[]{0f, .2f, .45f, .7f, 1f}));
+        p.setShader(new SweepGradient(cx, cy, new int[]{0x00FFD666, 0x2AFFD666, 0x00FFFFFF & cTerang, (0x40 << 24) | (cTerang & 0xFFFFFF), 0x00FFD666}, new float[]{0f, .2f, .45f, .7f, 1f}));
         cv.drawCircle(cx, cy, Math.max(w, h) * 0.55f, p);
         p.setShader(null);
         cv.restore();
@@ -129,7 +136,7 @@ public class SplashView extends View {
         p.setStyle(Paint.Style.FILL);
         // titik orbit
         titik(cv, R * 1.32f, t * 112f, 0xFFFFD666, d);
-        titik(cv, R * 1.62f, -t * 64f, 0xFF6EE7A8, d);
+        titik(cv, R * 1.62f, -t * 64f, cTerang | 0xFF000000, d);
         titik(cv, R * 1.62f, -t * 64f + 180f, 0xFFFFFFFF, d);
 
         // cincin busur berputar
@@ -210,7 +217,7 @@ public class SplashView extends View {
             float ph = (t * 0.67f) % 1f, seg = bw * 0.4f, sx = bx - seg + ph * (bw + seg);
             float x0 = Math.max(bx, sx), x1 = Math.min(bx + bw, sx + seg);
             if (x1 > x0) {
-                p.setShader(new LinearGradient(sx, 0, sx + seg, 0, 0xFFFFD666, 0xFF6EE7A8, Shader.TileMode.CLAMP));
+                p.setShader(new LinearGradient(sx, 0, sx + seg, 0, 0xFFFFD666, cTerang | 0xFF000000, Shader.TileMode.CLAMP));
                 p.setAlpha((int) (255 * tn));
                 cv.drawRoundRect(new RectF(x0, by, x1, by + bh), bh, bh, p);
                 p.setShader(null);

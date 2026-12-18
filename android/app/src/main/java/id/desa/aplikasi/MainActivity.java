@@ -446,6 +446,16 @@ public class MainActivity extends Activity {
     /* ------------------------ Jembatan ke JavaScript ------------------------ */
 
     private class Jembatan {
+        /** Menyimpan warna tema aplikasi web (#rrggbb) agar launcher berikutnya sewarna. */
+        @JavascriptInterface
+        public void setTema(String utama, String gelap, String terang) {
+            try {
+                getSharedPreferences("tema", MODE_PRIVATE).edit()
+                        .putInt("utama", Color.parseColor(utama)).putInt("gelap", Color.parseColor(gelap))
+                        .putInt("terang", Color.parseColor(terang)).apply();
+            } catch (Exception e) { }
+        }
+
         @JavascriptInterface
         public void siap() {
             runOnUiThread(new Runnable() { public void run() { webSiap = true; tutupSplash(); } });

@@ -43,6 +43,16 @@ def buka_gambar(sumber):
     return im.convert('RGBA')
 
 
+TEMA = {  # kunci tema aplikasi -> (utama, gelap, terang); sama dengan Styles.html
+    'hijau': ('#438E12', '#2F6B0C', '#62B52B'),
+    'modern': ('#4F46E5', '#3730A3', '#818CF8'),
+    'biru': ('#0B79B8', '#075985', '#38A9E0'),
+    'teal': ('#0F9D8F', '#0B6E65', '#3CC4B6'),
+    'merahputih': ('#C62828', '#8E1B1B', '#E85A4F'),
+    'senja': ('#D9690B', '#9A4A06', '#F2994A'),
+}
+
+
 def kuadrat(img, size, isi, bg=None):
     canvas = Image.new('RGBA', (size, size), bg if bg else (0, 0, 0, 0))
     im = img.copy()
@@ -64,7 +74,7 @@ def topeng(img, bulat):
     return out
 
 
-def tulis_ikon(logo):
+def tulis_ikon(logo, tema='hijau'):
     kepadatan = {'mdpi': (48, 108), 'hdpi': (72, 162), 'xhdpi': (96, 216), 'xxhdpi': (144, 324), 'xxxhdpi': (192, 432)}
     putih = (255, 255, 255, 255)
     for nama, (lama, adaptif) in kepadatan.items():
@@ -89,7 +99,11 @@ def tulis_ikon(logo):
         with open(os.path.join(d, n), 'w', encoding='utf-8') as f:
             f.write(xml)
     with open(os.path.join(RES, 'values', 'colors.xml'), 'w', encoding='utf-8') as f:
-        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n    <color name="splash_bg">#14532D</color>\n</resources>\n')
+        u, g, t = TEMA.get(tema, TEMA['hijau'])
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                '    <color name="ic_launcher_background">#FFFFFF</color>\n'
+                '    <color name="splash_bg">%s</color>\n    <color name="tema_utama">%s</color>\n'
+                '    <color name="tema_gelap">%s</color>\n    <color name="tema_terang">%s</color>\n</resources>\n' % (g, u, g, t))
 
 
 def xml_teks(s):
@@ -149,12 +163,14 @@ def main():
     if logo is None:
         logo, sumber = buka_gambar(os.path.join(ROOT, 'assets', 'ikon-default.png')), 'ikon bawaan (logo belum diatur di aplikasi)'
 
-    tulis_ikon(logo)
+    tema = str(info.get('tema') or 'hijau').strip()
+    tulis_ikon(logo, tema)
     tulis_config(nama, url, api)
     print('✅ Nama aplikasi : ' + nama)
     print('✅ Link tampilan : ' + url)
     print('✅ Link API      : ' + (api or '(kosong - notifikasi nonaktif)'))
     print('✅ Ikon          : ' + sumber)
+    print('✅ Warna tema    : ' + (tema if tema in TEMA else 'hijau'))
 
 
 if __name__ == '__main__':
