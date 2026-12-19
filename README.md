@@ -1,89 +1,60 @@
-# Adzan Takmir (Android)
+# Aplikasi Desa – APK Android
 
-Aplikasi ini membuka web aplikasi takmir Anda (WebView) dan memutar audio adzan
-saat masuk waktu shalat, walau layar mati atau aplikasi ditutup.
-Jadwal dan audio diambil dari server Apps Script (halaman `?page=adzanapi`).
+APK ini membungkus **Aplikasi Lengkap Desa (Google Apps Script)** menjadi aplikasi Android: ikon di HP, layar penuh, unduh berkas, cetak, dan **notifikasi melayang**. Cukup unggah folder ini ke GitHub lalu build.
 
-## Sebelum membangun APK
-1. Pasang pembaruan server v1.78.0: tambahkan `AdzanApi.gs`, timpa `Code.gs`,
-   `Kelengkapan.gs`, `Versi.gs`, lalu deploy versi baru.
-2. Pastikan di menu Pengaturan TV sudah ada berkas audio adzan di folder audio.
-   Berkas yang namanya memuat "adzan" atau "azan" dipakai. Yang memuat "subuh"
-   dipakai khusus Subuh. Contoh: `Adzan Makkah.mp3`, `Adzan Subuh Madinah.mp3`.
-3. Tes alamat ini di browser: `<URL /exec Anda>?page=adzanapi`
-   Harus tampil data jadwal dan daftar audio (JSON).
+## Cara membuat APK (sekali, ± 10 menit)
 
-## Membangun APK (paling mudah)
-Pilih salah satu:
+1. **Buat akun GitHub** (gratis) lalu klik **New repository**. Beri nama bebas (mis. `apk-desa`), pilih *Private* atau *Public*, klik **Create repository**.
+2. Klik **uploading an existing file**, lalu **seret (drag & drop) SEMUA isi folder ini** ke halaman itu, termasuk folder `.github`, `android`, `tools`, `assets`. Klik **Commit changes**.
+   - Bila folder `.github` tidak ikut terunggah (folder tersembunyi): klik **Add file > Create new file**, ketik nama `.github/workflows/build-apk.yml`, lalu tempel isi file `build-apk.yml` yang ada di root folder ini, klik **Commit**.
+3. Buka tab **Actions**. Bila muncul tombol *"I understand my workflows, enable them"*, klik.
+4. Pilih **Build APK** (kiri) > **Run workflow**. Isi:
+   - **Link tampilan**: halaman yang dibuka di APK. **Disarankan isi dengan link Web App `/exec` langsung**: APK otomatis menutup spanduk Google "Aplikasi ini dibuat oleh pengguna Google Apps Script" sehingga Google Sites tidak diperlukan. Link Google Sites juga boleh dipakai.
+   - **Link API**: link Web App berakhiran `/exec` (`https://script.google.com/macros/s/XXXX/exec`). Dipakai untuk **notifikasi melayang** dan **ikon otomatis dari logo aplikasi**. Kosongkan hanya bila Link tampilan sudah berupa `/exec`.
+   - **Nama aplikasi**: kosongkan agar otomatis dari aplikasi desa.
+   - Kedua link juga bisa diisi permanen di file `app-config.json` (`url`, `api`).
+5. Tunggu ± 5–8 menit sampai ada tanda centang hijau. Unduh APK dari:
+   - tab **Releases** (sisi kanan halaman utama repo) → file `Aplikasi-Desa.apk` (link bisa dibagikan ke warga), atau
+   - halaman run tadi → bagian **Artifacts** → `Aplikasi-Desa-APK`.
+6. Kirim file APK ke HP, ketuk untuk memasang (izinkan *pasang dari sumber tidak dikenal*).
 
-**A. Tombol Run "Bangun APK" (Android Studio)**
-1. Buka folder proyek ini (File > Open), tunggu Gradle sync selesai.
-2. Di bilah atas, daftar di sebelah tombol Run (segitiga hijau) berisi **Bangun APK**.
-   Pilih itu, lalu tekan tombol Run. Tidak perlu HP tersambung.
-3. Bila daftar kosong: Run > Edit Configurations > + > Gradle, isi Run dengan
-   `assembleDebug`, lalu OK dan Run.
-4. Hasil: `app/build/outputs/apk/debug/app-debug.apk`
-   (klik kanan berkas > Show in Explorer / Reveal in Finder).
+## Ikon & nama mengikuti aplikasi
+- Saat build, nama aplikasi dan **logo yang diatur di aplikasi desa** diambil otomatis (butuh `Code.gs` versi **2026-12-13.1** atau lebih baru terpasang dan di-deploy). Logo diubah ukurannya untuk semua jenis ikon Android (termasuk ikon bulat/adaptif).
+- Ingin logo lain? Unggah file **`logo.png`** (PNG, persegi, ≥ 512 px) ke folder utama repo; file ini didahulukan.
+- Bila logo belum diatur di aplikasi, dipakai ikon bawaan (`assets/ikon-default.png`).
+- Ganti logo di aplikasi → jalankan **Build APK** lagi, lalu pasang APK baru (timpa yang lama).
 
-**B. Terminal (Android Studio: View > Tool Windows > Terminal)**
-- Windows: `gradlew.bat assembleDebug`
-- Mac/Linux: `./gradlew assembleDebug`
-Bila galat tentang SDK, buat berkas `local.properties` berisi
-`sdk.dir=C\:\\Users\\NAMA\\AppData\\Local\\Android\\Sdk` (sesuaikan lokasi SDK Anda; Android Studio biasanya membuatnya sendiri).
+## Notifikasi melayang
+- Atur di aplikasi: **Pengaturan > Notifikasi > Notifikasi Melayang di Aplikasi Android (APK)**. Pilih kabar apa yang tampil: Berita, Pengumuman (teks berjalan), Pembangunan, Galeri, Lapak, Informasi Publik. Hanya data publik yang dikirim.
+- HP memeriksa kabar baru tiap ± 15 menit, walau aplikasi ditutup. Kabar yang sudah pernah tampil tidak diulang.
+- Saat pertama dibuka, izinkan **Notifikasi** (Android 13+). Agar tidak tertunda, di pengaturan HP set baterai aplikasi ini ke *Tanpa batasan*.
+- **Notifikasi pribadi** (setelah login di APK; berhenti setelah menekan Keluar):
+  - Akun **warga/pemohon**: tahapan pengajuan surat (diterima → diproses → penomoran → verifikasi → selesai), tahapan perubahan data warga (diverifikasi/disetujui/ditolak), dan ulang tahun (diri sendiri & anggota keluarga).
+  - Akun **perangkat desa/petugas**: buku tamu baru, permintaan surat baru, ajuan perubahan data warga baru, dan ulang tahun warga — hanya untuk modul yang boleh diakses akunnya (dan dusunnya, untuk akun kepala dusun).
+  - Syarat: HP harus login sekali di APK; sesi login boleh habis, notifikasi tetap jalan sampai menekan **Keluar**.
+- Mengubah pilihan di pengaturan langsung berlaku tanpa memasang ulang APK (build APK ulang hanya perlu karena ada kode Android baru, mis. update ini).
 
-**C. Tanpa Android Studio (GitHub)**
-Unggah isi folder ini ke repositori GitHub baru. Buka tab Actions > "Bangun APK" > Run workflow.
-Setelah selesai, unduh `adzan-takmir-apk` dari bagian Artifacts.
+## Info pembaruan di aplikasi
+- Di bagian bawah aplikasi, bila APK di HP lebih lama dari Release terakhir, muncul **"Update APK tersedia"**; mengetuk tulisan *Versi aplikasi* langsung mengunduh APK terbaru dari GitHub. Repository GitHub harus **Public** agar bisa diunduh warga (atur nama repo di Pengaturan > Notifikasi aplikasi).
+- Setiap Run workflow membuat Release baru (nomor naik otomatis); HP yang masih memakai nomor lebih kecil akan diberi tahu.
 
-Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru; cara A atau B tidak bergantung pada menu itu.
+## Catatan
+- Semua tautan `/exec` yang dibuka dari dalam APK (mis. halaman verifikasi surat, tautan di tombol) juga tampil tanpa spanduk Google. Tautan `/exec` yang dibuka di browser HP biasa (di luar APK) tetap memunculkan spanduk; itu aturan Google dan tidak bisa dihilangkan dari aplikasi.
+- Aplikasi harus di-deploy sebagai Web App dengan akses **Siapa saja** (sama seperti untuk membuka beranda publik).
+- Update tampilan/fitur aplikasi desa (Apps Script) **tidak perlu** build ulang APK, cukup deploy versi baru dengan link `/exec` yang sama. Build ulang APK hanya bila link, nama, atau logo berubah.
+- APK ditandatangani dengan kunci `android/app/desa.keystore` (sandi `desa12345`) agar APK baru bisa menimpa APK lama. Untuk dibagikan di luar Play Store ini cukup; jangan pakai untuk Play Store.
+- Pembatasan: cetak memakai fitur cetak Android (pilih "Simpan sebagai PDF"); berkas unduhan tersimpan di folder **Unduhan**.
 
-## Pemakaian pertama di HP
-1. Alamat web app sudah tertanam di aplikasi (`app/src/main/res/values/strings.xml`, nama `url_default`).
-   Bila alamat berubah, ubah di berkas itu lalu bangun ulang APK. Alamat tidak bisa diganti dari dalam aplikasi.
-2. Ketuk tombol "Adzan" di bar atas:
-   - "Segarkan jadwal & audio" mengunduh audio (butuh internet sekali).
-   - "Uji adzan sekarang" memeriksa suara.
-   - "Izinkan berjalan di latar belakang" disarankan (HP Xiaomi, Oppo, Vivo, Samsung
-     sering mematikan aplikasi latar; aktifkan juga "Mulai otomatis" di pengaturan HP).
-3. Izinkan notifikasi saat diminta.
+## Build otomatis
+APK dibuild otomatis dan dipublikasikan di **Releases** (tanda pemicu tertulis di deskripsi rilis) bila:
+1. **Ada file yang berubah** di repository (push ke `main`/`master`, selain file `.md`), termasuk `app-config.json`.
+2. **Pengaturan aplikasi berubah** (nama atau logo di Pengaturan aplikasi desa). Diperiksa otomatis tiap 6 jam; bila tidak berubah, tidak ada build.
+3. Manual: tab Actions > Build APK > Run workflow.
 
-## Cara kerja singkat
-- Jadwal diambil tiap hari pukul 00:10 dan saat aplikasi dibuka atau HP menyala.
-  Bila gagal, dicoba lagi 30 menit kemudian. Alarm tetap berjalan dari jadwal terakhir.
-- Alarm memakai `setAlarmClock` (tepat waktu, tahan mode hemat daya).
-  Karena itu ikon jam alarm tampil di bilah status HP.
-- Suara diputar lewat volume media, jadi mengikuti mode senyap media.
-- Tanpa dependensi tambahan: hanya API bawaan Android (minSdk 24 = Android 7).
+Catatan: GitHub menonaktifkan jadwal otomatis bila repository tidak ada aktivitas 60 hari; aktifkan kembali di tab Actions bila itu terjadi. Repository harus **Public** agar warga bisa mengunduh dari Releases.
 
-## Keterbatasan
-- Proyek ini belum pernah dikompilasi atau dijalankan di perangkat nyata oleh penyusunnya.
-  Bila Android Studio menampilkan galat, kirim teksnya agar diperbaiki.
-- APK yang dihasilkan bertanda tangan debug (cukup untuk dipasang langsung, bukan untuk Play Store).
+## Kamera (selfie absensi, Kinerja, unggah foto)
+Setiap kolom unggah foto (`<input type="file">`) di aplikasi/halaman mana pun (termasuk aplikasi Absensi dan Kinerja) kini menampilkan pilihan: **Kamera depan (selfie)**, **Kamera belakang**, atau **Galeri/berkas**. Halaman yang memakai kamera langsung di browser (getUserMedia) juga didukung dan meminta izin kamera sekali. Izin Kamera & Lokasi harus diizinkan di HP (Pengaturan > Aplikasi > SID Mutiara > Izin).
 
-## Catatan pembaruan
-- v1.2: ikon memakai logo Masjid Al Uswah, alamat bawaan tertanam.
-- v1.3: bar judul dihapus (tampilan menyatu dengan aplikasi), lonceng web disembunyikan, pengaturan adzan dibuka dari tautan "Pengaturan adzan" di kartu jadwal shalat atau tekan lama ikon aplikasi, shalawat tahrim sebelum adzan (butuh server v1.79.0).
-
-- v1.4: nama aplikasi "Masjid Al-Uswah", halaman yang dibuka = Google Sites (https://sites.google.com/view/al-uswah/beranda), jadwal & audio tetap dari web app /exec (`url_api` di strings.xml). Lonceng dan Segarkan disembunyikan di semua tampilan (server v1.79.2).
-
-- v1.5: notifikasi melayang (butuh server v1.80.0). Petugas Shalat Jum'at dan Idul Fitri/Adha (besok pukul 16.00, hari-H pagi), Tarawih (pukul 15.30), pemberi buka puasa (pukul 13.00), kegiatan (besok pukul 16.00, hari ini pukul 06.30), pengumuman aktif 7 hari terakhir, dan teks berjalan manual. Tiap informasi tampil sekali. Data diambil tiap 3 jam dari `?page=notifapi`. Tiap kelompok bisa dimatikan di Pengaturan adzan.
-
-## Shalawat tahrim
-Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama memuat "tahrim" atau "tarhim" (jenisnya Shalawat). Aplikasi memilih berkas itu, atau shalawat pertama bila tidak ada yang bernama tahrim. Waktunya diatur di Pengaturan adzan (1–30 menit sebelum adzan).
-- APK dari GitHub ditandatangani kunci debug yang berbeda tiap pembangunan. Hapus (uninstall) aplikasi lama sebelum memasang yang baru, kalau tidak pemasangan gagal.
-
-
-## Pembaruan v1.7 (lihat juga PETUNJUK-GITHUB.md)
-- Halaman langsung ke web app /exec (tanpa Google Sites); spanduk peringatan Apps Script disembunyikan di dalam aplikasi.
-- Spanduk "Versi baru tersedia" di bawah aplikasi dan tombol "Periksa pembaruan" di halaman Notifikasi Adzan & Audio; tautan APK terbaru dari GitHub Releases.
-- APK ditandatangani kunci tetap (GitHub Secrets) dan versionCode naik otomatis, sehingga pembaruan menimpa aplikasi lama.
-- Ikon: logo masjid 60% dari kanvas ikon.
-
-## v1.8 - satu pengaturan
-- Semua pengaturan (adzan per waktu, volume, audio adzan dan Subuh, shalawat tahrim, lima jenis notifikasi, tema warna) ada di satu halaman web: Login > profil > **Notifikasi Adzan & Audio**. Menu "Pengaturan Aplikasi" dihapus.
-- Tombol **Adzan** di bilah bawah (dan tekan lama ikon aplikasi) membuka halaman itu. Dialog pengaturan di aplikasi dan **Ganti alamat** dihapus.
-- Halaman itu mendorong pengaturan ke aplikasi lewat jembatan JavaScript saat dibuka dan saat disimpan. Aplikasi memakai nilai terakhir yang diterima, jadi buka halaman itu sekali setelah memasang aplikasi.
-- Di aplikasi, halaman itu juga memuat kartu "Aplikasi Android": tombol navigasi, segarkan jadwal, uji adzan, uji shalawat, izin latar belakang, dan periksa pembaruan.
-- Pilihan audio kosong = otomatis (audio pertama dari server). Adzan Subuh kosong = sama dengan adzan umum.
-- v1.8.x: pemeriksaan versi baru kini tiap kali aplikasi dibuka, paling sering sekali per 10 menit (sebelumnya 6 jam), sehingga spanduk update cepat muncul setelah rilis baru terbit.
-- Bilah navigasi bawaan aplikasi (Kembali/Beranda/Menu/Adzan) kini mati secara bawaan karena menu bawah di beranda web sudah ada. Hidupkan lewat halaman Notifikasi Adzan & Audio > kartu Aplikasi Android > "Tampilkan bilah navigasi di bawah". Halaman itu tetap bisa dibuka dari menu profil (Login) atau dengan menekan lama ikon aplikasi > Pengaturan.
+## Launcher awal
+Saat aplikasi dibuka tampil launcher logo beranimasi (`SplashView.java`) sampai halaman siap. Logo & nama otomatis mengikuti pengaturan aplikasi (`splash_logo.png` dibuat oleh `tools/prepare.py`).
