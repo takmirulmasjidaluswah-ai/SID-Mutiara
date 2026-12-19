@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Masjid Al-Uswah</string>
+    <!-- Halaman yang dibuka aplikasi: langsung web app Apps Script (/exec), tanpa Google Sites. -->
+    <string name="url_default" translatable="false">https://script.google.com/macros/s/AKfycbzhktb2wUci45VdK0qhbKqzBBb47XyBc12isTSBkWIp0EuvqbTMcL1Xci4_CAPuECI/exec</string>
+    <!-- Alamat web app Apps Script (berakhiran /exec): sumber jadwal shalat dan audio adzan. -->
+    <string name="url_api" translatable="false">https://script.google.com/macros/s/AKfycbzhktb2wUci45VdK0qhbKqzBBb47XyBc12isTSBkWIp0EuvqbTMcL1Xci4_CAPuECI/exec</string>
+    <string name="sc_pengaturan">Pengaturan adzan</string>
+    <string name="sc_pengaturan_panjang">Pengaturan adzan dan shalawat</string>
+</resources>
