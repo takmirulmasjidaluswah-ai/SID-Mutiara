@@ -53,14 +53,14 @@ jobs:
       - name: Beri nama file APK
         run: |
           mkdir -p hasil
-          cp android/app/build/outputs/apk/release/app-release.apk hasil/Aplikasi-Desa.apk
+          cp android/app/build/outputs/apk/release/app-release.apk hasil/SID Mutiara.apk
           ls -la hasil
 
       - name: Simpan APK (Artifacts)
         uses: actions/upload-artifact@v4
         with:
-          name: Aplikasi-Desa-APK
-          path: hasil/Aplikasi-Desa.apk
+          name: SID-Mutiara-APK
+          path: hasil/SID-Mutiara.apk
 
       - name: Buat Release (tautan unduh langsung)
         continue-on-error: true
@@ -68,5 +68,5 @@ jobs:
         with:
           tag_name: apk-${{ github.run_number }}
           name: Aplikasi Desa v1.0.${{ github.run_number }}
-          body: 'APK Android. Unduh file Aplikasi-Desa.apk lalu pasang di HP.'
-          files: hasil/Aplikasi-Desa.apk
+          body: 'APK Android. Unduh file SID-Mutiara.apk lalu pasang di HP.'
+          files: hasil/SID-Mutiara.apk
