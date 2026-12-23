@@ -445,13 +445,16 @@ public class MainActivity extends Activity {
 
     /* ------------------------ Jembatan ke JavaScript ------------------------ */
 
+    private volatile String bioHasilTunda = null;
+
     private Biometrik.Hasil bioCallback(final String mode) {
         return new Biometrik.Hasil() {
             public void selesai(boolean ok, String pesan, String username, String id, String kunci) {
                 try {
-                    String js = "window.bioHasil_&&window.bioHasil_(" + new org.json.JSONObject().put("mode", mode).put("ok", ok).put("pesan", pesan)
-                            .put("username", username).put("id", id).put("kunci", kunci).toString() + ")";
-                    if (web != null) web.evaluateJavascript(js, null);
+                    // Halaman GAS berjalan di dalam iframe, sedangkan evaluateJavascript hanya menjangkau frame utama,
+                    // jadi hasil disimpan di sini dan DIAMBIL oleh JavaScript lewat AndroidApp.bioHasil() (polling).
+                    bioHasilTunda = new org.json.JSONObject().put("mode", mode).put("ok", ok).put("pesan", pesan)
+                            .put("username", username).put("id", id).put("kunci", kunci).toString();
                 } catch (Exception e) { }
             }
         };
@@ -613,6 +616,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void bioSimpan(final String username, final String id, final String kunci) {
+            bioHasilTunda = null;
             runOnUiThread(new Runnable() { public void run() {
                 Biometrik.simpan(MainActivity.this, username, id, kunci, bioCallback("simpan"));
             } });
@@ -620,8 +624,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void bioMasuk() {
+            bioHasilTunda = null;
             runOnUiThread(new Runnable() { public void run() { Biometrik.masuk(MainActivity.this, bioCallback("masuk")); } });
         }
+
+        /** Mengembalikan hasil biometrik terakhir (JSON) sekali saja, atau "" bila belum ada. */
+        @JavascriptInterface
+        public String bioHasil() { String h = bioHasilTunda; if (h == null) return ""; bioHasilTunda = null; return h; }
 
         @JavascriptInterface
         public void bioHapus() { Biometrik.hapus(MainActivity.this); }
