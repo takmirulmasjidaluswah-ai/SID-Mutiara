@@ -445,6 +445,18 @@ public class MainActivity extends Activity {
 
     /* ------------------------ Jembatan ke JavaScript ------------------------ */
 
+    private Biometrik.Hasil bioCallback(final String mode) {
+        return new Biometrik.Hasil() {
+            public void selesai(boolean ok, String pesan, String username, String id, String kunci) {
+                try {
+                    String js = "window.bioHasil_&&window.bioHasil_(" + new org.json.JSONObject().put("mode", mode).put("ok", ok).put("pesan", pesan)
+                            .put("username", username).put("id", id).put("kunci", kunci).toString() + ")";
+                    if (web != null) web.evaluateJavascript(js, null);
+                } catch (Exception e) { }
+            }
+        };
+    }
+
     private class Jembatan {
         /** Menyimpan warna tema aplikasi web (#rrggbb) agar launcher berikutnya sewarna. */
         @JavascriptInterface
@@ -589,6 +601,30 @@ public class MainActivity extends Activity {
             } catch (Exception ignore) {
             }
         }
+
+        /* ---- Login biometrik (lihat Biometrik.java) ---- */
+        @JavascriptInterface
+        public String bioStatus() {
+            try {
+                return new org.json.JSONObject().put("status", Biometrik.status(MainActivity.this)).put("aktif", Biometrik.aktif(MainActivity.this))
+                        .put("username", Biometrik.username(MainActivity.this)).put("id", Biometrik.id(MainActivity.this)).toString();
+            } catch (Exception e) { return "{\"status\":\"tidakada\",\"aktif\":false}"; }
+        }
+
+        @JavascriptInterface
+        public void bioSimpan(final String username, final String id, final String kunci) {
+            runOnUiThread(new Runnable() { public void run() {
+                Biometrik.simpan(MainActivity.this, username, id, kunci, bioCallback("simpan"));
+            } });
+        }
+
+        @JavascriptInterface
+        public void bioMasuk() {
+            runOnUiThread(new Runnable() { public void run() { Biometrik.masuk(MainActivity.this, bioCallback("masuk")); } });
+        }
+
+        @JavascriptInterface
+        public void bioHapus() { Biometrik.hapus(MainActivity.this); }
 
         @JavascriptInterface
         public String versi() { return "android"; }

@@ -121,6 +121,13 @@ public class NotifJob extends JobService {
         }
     }
 
+    static int kodeTerpasang(Context c) {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return android.os.Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) { return 0; }
+    }
+
     static void proses(Context c, SharedPreferences sp, String kunciSeen, String kunciSeeded, JSONArray arr) throws Exception {
         if (arr == null) return;
         Set<String> seen = new HashSet<String>(sp.getStringSet(kunciSeen, new HashSet<String>()));
@@ -135,6 +142,16 @@ public class NotifJob extends JobService {
             if (seen.contains(id)) continue;
             seen.add(id);
             boolean ultah = id.startsWith("su") || id.startsWith("wu");
+            if (o.has("upd")) {
+                // Pembaruan aplikasi: bandingkan versionCode terpasang dengan versi terbaru dari server; tampil bila terpasang lebih lama.
+                int terpasang = kodeTerpasang(c), terbaru = o.optInt("upd", 0);
+                if (terpasang > 0 && terbaru > terpasang && tampil < 6) {
+                    tampilkan(c, id, "Update Aplikasi", "Segera Update Aplikasinya",
+                        "versi terinstall saat ini 1.0." + terpasang + ", versi terbaru " + o.optString("updVersi", "1.0." + terbaru));
+                    tampil++;
+                }
+                continue;
+            }
             if ((seeded || ultah) && tampil < 6) {
                 tampilkan(c, id, o.optString("kat"), o.optString("judul"), o.optString("isi"));
                 tampil++;
